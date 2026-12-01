@@ -1708,6 +1708,43 @@ FHoudiniProxyMeshTranslator::CreateNewHoudiniStaticMesh(
 
 
 
+void
+FHoudiniStaticMeshTranslator::InitializeStaticMeshSectionInfo(
+	UStaticMesh& StaticMesh,
+	int32 LODIndex,
+	const FMeshDescription& MeshDescription)
+{
+	// Unreal snapshots the section map for distance-field generation during the first build.
+	// Missing entries cause Embree to skip the corresponding triangles. So build it!
+	FMeshSectionInfoMap& SectionInfoMap = StaticMesh.GetSectionInfoMap();
+	FMeshSectionInfoMap& OriginalSectionInfoMap = StaticMesh.GetOriginalSectionInfoMap();
+	const FMeshSectionInfoMap PreviousSectionInfoMap = SectionInfoMap;
+	const int32 PreviousSectionCount = FMath::Max(
+		SectionInfoMap.GetSectionNumber(LODIndex),
+		OriginalSectionInfoMap.GetSectionNumber(LODIndex));
+
+	// Match the mesh builder's section order and material-slot fallback.
+	const auto SlotNames = FStaticMeshConstAttributes(MeshDescription).GetPolygonGroupMaterialSlotNames();
+	int32 SectionIndex = 0;
+	for (const FPolygonGroupID GroupID : MeshDescription.PolygonGroups().GetElementIDs())
+	{
+		// Preserve existing section flags, including collision and distance-field lighting, on recook.
+		FMeshSectionInfo SectionInfo = PreviousSectionInfoMap.Get(LODIndex, SectionIndex);
+		const int32 MaterialIndex = StaticMesh.GetMaterialIndexFromImportedMaterialSlotName(SlotNames[GroupID]);
+		SectionInfo.MaterialIndex = MaterialIndex == INDEX_NONE ? GroupID.GetValue() : MaterialIndex;
+		SectionInfoMap.Set(LODIndex, SectionIndex, SectionInfo);
+		OriginalSectionInfoMap.Set(LODIndex, SectionIndex, SectionInfo);
+		++SectionIndex;
+	}
+
+	// Remove stale entries when the new mesh description has fewer sections.
+	for (; SectionIndex < PreviousSectionCount; ++SectionIndex)
+	{
+		SectionInfoMap.Remove(LODIndex, SectionIndex);
+		OriginalSectionInfoMap.Remove(LODIndex, SectionIndex);
+	}
+}
+
 bool
 FHoudiniStaticMeshTranslator::CreateStaticMesh_MeshDescription(FBuildContext& InOutBuildContext)
 {
@@ -2845,6 +2882,9 @@ FHoudiniStaticMeshTranslator::CreateStaticMesh_MeshDescription(FBuildContext& In
 				TEXT("[CreateStaticMesh_MeshDescription]: 0 valid triangles in StaticMesh data for %s LOD %i! Please check the log."),
 				*FoundStaticMesh->GetName(), LODIndex);
 		}
+
+		// Distance field generation reads section info during the first build.
+		InitializeStaticMeshSectionInfo(*FoundStaticMesh, LODIndex, *MeshDescription);
 
 		// Store the new MeshDescription
 		FoundStaticMesh->CommitMeshDescription(LODIndex);
@@ -6022,6 +6062,9 @@ FHoudiniStaticMeshTranslator::CreateStaticMeshFromSplitGroups(
 		// Update the Build Settings using the default setting values
 		FStaticMeshSourceModel* SrcModel = (SplitMeshData.UnrealStaticMesh->IsSourceModelValid(LODIndex)) ? &(SplitMeshData.UnrealStaticMesh->GetSourceModel(LODIndex)) : nullptr;
 		FHoudiniMeshTranslatorUtils::UpdateMeshBuildSettings(InOutTranslationContext.StaticMeshBuildSettings, SrcModel->BuildSettings, bHasNormal, bHasTangents, CachedMeshPart.GetUVSets(HGPO).Num() > 0);
+
+		// Distance field generation reads section info during the first build.
+		InitializeStaticMeshSectionInfo(*SplitMeshData.UnrealStaticMesh, LODIndex, *MeshDescription);
 
 		// Store the new MeshDescription
 		SplitMeshData.UnrealStaticMesh->CommitMeshDescription(LODIndex);

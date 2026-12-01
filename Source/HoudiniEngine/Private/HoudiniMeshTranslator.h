@@ -450,6 +450,11 @@ private:
 
 	static void SetPhysicsMaterialFromHGPO(const FHoudiniGeoPartObject& InHGPO, UBodySetup* BodySetup);
 
+	static void InitializeStaticMeshSectionInfo(
+		UStaticMesh& StaticMesh,
+		int32 LODIndex,
+		const FMeshDescription& MeshDescription);
+
 	static void BuildMeshDescription(
 		FHoudiniCachedMeshPart& InOutCachedMeshPart,
 		const FHoudiniGeoPartObject& InHGPO,
