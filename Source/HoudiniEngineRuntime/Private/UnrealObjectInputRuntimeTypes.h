@@ -267,6 +267,7 @@ public:
 	virtual bool IsValid() const;
 	virtual void Reset();
 	const FUnrealObjectInputIdentifier& GetIdentifier() const { return Identifier; }
+	uint64 GetSessionId() const { return SessionId; }
 	FUnrealObjectInputHandle& operator=(const FUnrealObjectInputHandle& InOther);
 	FUnrealObjectInputHandle& operator=(FUnrealObjectInputHandle&& InOther);
 
@@ -275,6 +276,8 @@ protected:
 	virtual void DeInitialize();
 	bool bIsInitialized;
 	FUnrealObjectInputIdentifier Identifier;
+	// Captured when the reference is acquired; never changes while stored in a hashing container.
+	uint64 SessionId = 0;
 
 };
 

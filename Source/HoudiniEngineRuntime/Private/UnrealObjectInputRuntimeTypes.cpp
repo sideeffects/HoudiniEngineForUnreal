@@ -709,28 +709,36 @@ FUnrealObjectInputHandle::FUnrealObjectInputHandle(FUnrealObjectInputHandle&& In
 {
 	bIsInitialized = InHandle.bIsInitialized;
 	Identifier = InHandle.Identifier;
+	SessionId = InHandle.SessionId;
 
 	InHandle.bIsInitialized = false;
 	InHandle.Identifier = FUnrealObjectInputIdentifier();
+	InHandle.SessionId = 0;
 }
 
 FUnrealObjectInputHandle& FUnrealObjectInputHandle::operator=(FUnrealObjectInputHandle&& InOther)
 {
 	bIsInitialized = InOther.bIsInitialized;
 	Identifier = InOther.Identifier;
+	SessionId = InOther.SessionId;
 
 	InOther.bIsInitialized = false;
 	InOther.Identifier = FUnrealObjectInputIdentifier();
+	InOther.SessionId = 0;
 	return *this;
 }
 
 FUnrealObjectInputHandle::FUnrealObjectInputHandle(const FUnrealObjectInputHandle& InHandle)
 {
 	bIsInitialized = false;
-	if (InHandle.bIsInitialized)
+	if (InHandle.bIsInitialized	&& InHandle.SessionId == FUnrealObjectInputManager::Get().GetSessionId())
 		Initialize(InHandle.Identifier);
 	else
+	{
+		bIsInitialized = InHandle.bIsInitialized;
 		Identifier = InHandle.Identifier;
+		SessionId = InHandle.SessionId;
+	}
 }
 
 FUnrealObjectInputHandle::~FUnrealObjectInputHandle()
@@ -749,9 +757,10 @@ FUnrealObjectInputHandle::Initialize(const FUnrealObjectInputIdentifier& InIdent
 		return false;
 	
 	FUnrealObjectInputManager& Manager = FUnrealObjectInputManager::Get();
-	bIsInitialized = Manager.AddRef(Identifier);
-
-	return bIsInitialized;
+	const bool bSuccess = Manager.AddRef(Identifier);
+	bIsInitialized = bSuccess;
+	SessionId = bSuccess ? Manager.GetSessionId() : 0;
+	return bSuccess;
 }
 
 void
@@ -773,10 +782,12 @@ FUnrealObjectInputHandle::DeInitialize()
 #endif
 
 	FUnrealObjectInputManager& Manager = FUnrealObjectInputManager::Get();
-	Manager.RemoveRef(Identifier);
+	if (SessionId == Manager.GetSessionId())
+		Manager.RemoveRef(Identifier);
 
 	Identifier = FUnrealObjectInputIdentifier();
 	bIsInitialized = false;
+	SessionId = 0;
 }
 
 uint32
@@ -789,7 +800,8 @@ FUnrealObjectInputHandle::GetTypeHash() const
 bool
 FUnrealObjectInputHandle::operator==(const FUnrealObjectInputHandle& InOther) const
 {
-	return bIsInitialized == InOther.bIsInitialized && Identifier == InOther.Identifier;
+	return bIsInitialized == InOther.bIsInitialized && Identifier == InOther.Identifier
+		&& SessionId == InOther.SessionId;
 }
 
 bool
@@ -809,19 +821,31 @@ void FUnrealObjectInputHandle::Reset()
 		DeInitialize();
 	else
 		Identifier = FUnrealObjectInputIdentifier();
+	SessionId = 0;
 }
 
 FUnrealObjectInputHandle&
 FUnrealObjectInputHandle::operator=(const FUnrealObjectInputHandle& InOther)
 {
-	if (Identifier == InOther.Identifier && bIsInitialized == InOther.bIsInitialized)
+	if (Identifier == InOther.Identifier && bIsInitialized == InOther.bIsInitialized
+		&& SessionId == InOther.SessionId)
 		return *this;
 
 	if (bIsInitialized)
 		DeInitialize();
 
-	if (InOther.bIsInitialized)
+	if (InOther.bIsInitialized
+		&& InOther.SessionId == FUnrealObjectInputManager::Get().GetSessionId())
+	{
 		Initialize(InOther.Identifier);
+	}
+	else
+	{
+		// Preserve stale identity without acquiring a reference in the current session.
+		bIsInitialized = InOther.bIsInitialized;
+		Identifier = InOther.Identifier;
+		SessionId = InOther.SessionId;
+	}
 
 	return *this;
 }
@@ -843,12 +867,15 @@ FUnrealObjectInputBackLinkHandle::FUnrealObjectInputBackLinkHandle(const FUnreal
 FUnrealObjectInputBackLinkHandle::FUnrealObjectInputBackLinkHandle(const FUnrealObjectInputBackLinkHandle& InHandle)
 {
 	bIsInitialized = false;
-	if (InHandle.bIsInitialized)
+	if (InHandle.bIsInitialized
+		&& InHandle.SessionId == FUnrealObjectInputManager::Get().GetSessionId())
 	{
 		Initialize(InHandle.GetSourceIdentifier(), InHandle.GetTargetIdentifier());
 	}
 	else
 	{
+		bIsInitialized = InHandle.bIsInitialized;
+		SessionId = InHandle.SessionId;
 		SourceIdentifier = InHandle.GetSourceIdentifier();
 		Identifier = InHandle.GetTargetIdentifier();
 	}
@@ -871,13 +898,15 @@ FUnrealObjectInputBackLinkHandle::Initialize(const FUnrealObjectInputIdentifier&
 		return false;
 	
 	FUnrealObjectInputManager& Manager = FUnrealObjectInputManager::Get();
-	if (Manager.AddRef(Identifier))
+	const bool bSuccess = Manager.AddRef(Identifier);
+	bIsInitialized = bSuccess;
+	SessionId = bSuccess ? Manager.GetSessionId() : 0;
+	if (bSuccess)
 	{
-		bIsInitialized = true;
 		Manager.AddBackLink(Identifier, SourceIdentifier);
 	}
 
-	return bIsInitialized;
+	return bSuccess;
 }
 
 void
@@ -891,16 +920,21 @@ FUnrealObjectInputBackLinkHandle::DeInitialize()
 		// Should not happen...
 		HOUDINI_LOG_WARNING(TEXT("Found an initialized FUnrealObjectInputBackLinkHandle with invalid identifier..."));
 		bIsInitialized = false;
+		SessionId = 0;
 		return;
 	}
 
 	FUnrealObjectInputManager& Manager = FUnrealObjectInputManager::Get();
-	Manager.RemoveBackLink(Identifier, SourceIdentifier);
-	Manager.RemoveRef(Identifier);
+	if (SessionId == Manager.GetSessionId())
+	{
+		Manager.RemoveBackLink(Identifier, SourceIdentifier);
+		Manager.RemoveRef(Identifier);
+	}
 
 	SourceIdentifier = FUnrealObjectInputIdentifier();
 	Identifier = FUnrealObjectInputIdentifier();
 	bIsInitialized = false;
+	SessionId = 0;
 }
 
 uint32
@@ -914,7 +948,7 @@ bool
 FUnrealObjectInputBackLinkHandle::operator==(const FUnrealObjectInputBackLinkHandle& InOther) const
 {
 	return bIsInitialized == InOther.bIsInitialized && Identifier == InOther.GetTargetIdentifier()
-		&& SourceIdentifier == InOther.GetSourceIdentifier();
+		&& SourceIdentifier == InOther.GetSourceIdentifier() && SessionId == InOther.SessionId;
 }
 
 void FUnrealObjectInputBackLinkHandle::Reset()
@@ -928,6 +962,7 @@ void FUnrealObjectInputBackLinkHandle::Reset()
 		Identifier = FUnrealObjectInputIdentifier();
 		SourceIdentifier = FUnrealObjectInputIdentifier();
 	}
+	SessionId = 0;
 }
 
 FUnrealObjectInputBackLinkHandle&
@@ -939,8 +974,18 @@ FUnrealObjectInputBackLinkHandle::operator=(const FUnrealObjectInputBackLinkHand
 	if (bIsInitialized)
 		DeInitialize();
 
-	if (InOther.bIsInitialized)
+	if (InOther.bIsInitialized
+		&& InOther.SessionId == FUnrealObjectInputManager::Get().GetSessionId())
+	{
 		Initialize(InOther.GetSourceIdentifier(), InOther.GetTargetIdentifier());
+	}
+	else
+	{
+		bIsInitialized = InOther.bIsInitialized;
+		Identifier = InOther.GetTargetIdentifier();
+		SourceIdentifier = InOther.GetSourceIdentifier();
+		SessionId = InOther.SessionId;
+	}
 
 	return *this;
 }

@@ -75,6 +75,34 @@ FUnrealObjectInputManagerImpl::FindNode(
 }
 
 bool
+FUnrealObjectInputManagerImpl::GetNode(
+	const FUnrealObjectInputHandle& InHandle,
+	const FUnrealObjectInputNode*& OutNode) const
+{
+	if (InHandle.GetSessionId() != GetSessionId())
+		return false;
+
+	const bool bSuccess = GetNodeByIdentifier(
+		InHandle.GetIdentifier(),
+		OutNode);
+	return bSuccess;
+}
+
+bool
+FUnrealObjectInputManagerImpl::GetNode(
+	const FUnrealObjectInputHandle& InHandle,
+	FUnrealObjectInputNode*& OutNode) const
+{
+	if (InHandle.GetSessionId() != GetSessionId())
+		return false;
+
+	const bool bSuccess = GetNodeByIdentifier(
+		InHandle.GetIdentifier(),
+		OutNode);
+	return bSuccess;
+}
+
+bool
 FUnrealObjectInputManagerImpl::GetNodeByIdentifier(const FUnrealObjectInputIdentifier& InputIdentifier, const FUnrealObjectInputNode*& OutNode) const
 {
 	if (!InputIdentifier.IsValid())
@@ -566,6 +594,9 @@ FUnrealObjectInputManagerImpl::GetAllHAPINodeIds(TArray<int32>& OutNodeIds) cons
 bool
 FUnrealObjectInputManagerImpl::Clear()
 {
+	// Invalidate outstanding handles before node destructors release their references.
+	const bool bSuccess = FUnrealObjectInputManager::Clear();
+
 	TArray<FUnrealObjectInputNode*> NodesToDelete;
 	NodesToDelete.Reserve(InputNodes.Num());
 
@@ -586,7 +617,7 @@ FUnrealObjectInputManagerImpl::Clear()
 		delete Node;
 	}
 
-	return true;
+	return bSuccess;
 }
 
 FUnrealObjectInputHAPINodeId
@@ -888,7 +919,11 @@ void FUnrealObjectInputManagerImpl::RemoveNode(const FUnrealObjectInputIdentifie
 
 bool FUnrealObjectInputManagerImpl::Contains(const FUnrealObjectInputHandle& InHandle) const 
 {
-	return InputNodes.Contains(InHandle.GetIdentifier());
+	if (InHandle.GetSessionId() != GetSessionId())
+		return false;
+
+	const bool bSuccess = InputNodes.Contains(InHandle.GetIdentifier());
+	return bSuccess;
 }
 
 bool FUnrealObjectInputManagerImpl::Contains(const FUnrealObjectInputIdentifier& InIdentifier) const

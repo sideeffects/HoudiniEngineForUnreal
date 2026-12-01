@@ -123,7 +123,10 @@ public:
 	virtual bool MarkAsDirty(const FUnrealObjectInputIdentifier& InIdentifier, bool bInAlsoDirtyReferencedNodes) ;
 	virtual bool ClearDirtyFlag(const FUnrealObjectInputIdentifier& InIdentifier) ;
 
+	// Plugin-local session ID, independent of HAPI_Session::id (which is always 0 for in-process sessions).
+	// Clear() advances this ID to invalidate all handles, even if the HAPI connection is unchanged.
 	virtual bool Clear();
+	uint64 GetSessionId() const { return SessionId; }
 
 	virtual FUnrealObjectInputHAPINodeId GetWorldOriginNodeId(const bool bInCreateIfMissingOrInvalid=true) ;
 	virtual int32 GetWorldOriginHAPINodeId(const bool bInCreateIfMissingOrInvalid=true) ;
@@ -153,4 +156,5 @@ protected:
 private:
 
 	static FUnrealObjectInputManager* Singleton;
+	static uint64 SessionId;
 };

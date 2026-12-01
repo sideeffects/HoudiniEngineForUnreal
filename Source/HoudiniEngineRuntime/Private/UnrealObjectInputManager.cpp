@@ -28,6 +28,7 @@
 #include "HoudiniEngineRuntimePrivatePCH.h"
 
 FUnrealObjectInputManager* FUnrealObjectInputManager::Singleton = nullptr;
+uint64 FUnrealObjectInputManager::SessionId = 0; // Zero is valid; handle initialization is tracked by bIsInitialized.
 
 FUnrealObjectInputManager::~FUnrealObjectInputManager() {}
 
@@ -272,7 +273,8 @@ FUnrealObjectInputManager::ClearDirtyFlag(const FUnrealObjectInputIdentifier& In
 bool
 FUnrealObjectInputManager::Clear()
 {
-	return false;
+	++SessionId;
+	return true;
 }
 
 FUnrealObjectInputHAPINodeId
