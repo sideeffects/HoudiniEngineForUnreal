@@ -830,9 +830,7 @@ FString GetMaterialForLOD(HAPI_NodeId NodeId, int LODIndex, const TArray<int>&  
 	return TEXT("");
 }
 
-static float InvalidParam = std::numeric_limits<float>::quiet_NaN();
-
-float GetScalarParameterForLOD(HAPI_NodeId NodeId, const char* Name, int LODIndex, const TArray<int>& PrimitiveLODs)
+bool GetScalarParameterForLOD(HAPI_NodeId NodeId, const char* Name, int LODIndex, const TArray<int>& PrimitiveLODs, float& OutValue)
 {
 	for(int PrimIndex = 0; PrimIndex < PrimitiveLODs.Num(); PrimIndex++)
 	{
@@ -843,16 +841,19 @@ float GetScalarParameterForLOD(HAPI_NodeId NodeId, const char* Name, int LODInde
 		Data.SetNum(1);
 
 		FHoudiniHapiAccessor Accessor(NodeId, 0, Name);
-		Accessor.GetAttributeData(HAPI_ATTROWNER_PRIM, Data, PrimIndex, 1);
+		bool bSuccess = Accessor.GetAttributeData(HAPI_ATTROWNER_PRIM, Data, PrimIndex, 1);
+		if (!bSuccess)
+			return false;
 
-		return Data[0];
+		OutValue = Data[0];
+		return true;
 	}
 
-	return InvalidParam;
+	return false;
 }
 
 
-float GetScalarParameter(HAPI_NodeId NodeId, const char* Name)
+bool GetScalarParameter(HAPI_NodeId NodeId, const char* Name, float& OutValue)
 {
 	TArray<float> Data;
 	Data.SetNum(1);
@@ -861,9 +862,12 @@ float GetScalarParameter(HAPI_NodeId NodeId, const char* Name)
 	bool bSuccess = Accessor.GetAttributeData(HAPI_ATTROWNER_PRIM, Data, 0, 1);
 
 	if (bSuccess)
-		return Data[0];
+	{
+		OutValue = Data[0];
+		return true;
+	}
 	else
-		return InvalidParam;
+		return false;
 }
 
 TArray<FString> GetMeshSockets(HAPI_NodeId NodeId)
@@ -960,10 +964,12 @@ bool FHoudiniEditorTestInput_Meshes::RunTest(const FString& Parameters)
 				FString Material0 = GetMaterialForLOD(NodeId, 0, PrimitiveLODs);
 				HOUDINI_TEST_EQUAL(Material0, SphereMaterialName);
 
-				float ScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs);
-				HOUDINI_TEST_EQUAL(ScalarParam0, InvalidParam);
-				float ScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs);
-				HOUDINI_TEST_EQUAL(ScalarParam1, InvalidParam);
+				float ScalarParam0 = 0.0f;
+				bool bHasScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs, ScalarParam0);
+				HOUDINI_TEST_EQUAL(bHasScalarParam0, false);
+				float ScalarParam1 = 0.0f;
+				bool bHasScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs, ScalarParam1);
+				HOUDINI_TEST_EQUAL(bHasScalarParam1, false);
 
 				TArray<FString> Collisions = GetCollisionGroups(NodeId);
 				HOUDINI_TEST_EQUAL(Collisions.Num(), 0);
@@ -988,10 +994,12 @@ bool FHoudiniEditorTestInput_Meshes::RunTest(const FString& Parameters)
 				FString Material1 = GetMaterialForLOD(NodeId, 1, PrimitiveLODs);
 				HOUDINI_TEST_EQUAL(Material1, CubeMaterialName);
 
-				float ScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs);
-				HOUDINI_TEST_EQUAL(ScalarParam0, InvalidParam);
-				float ScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs);
-				HOUDINI_TEST_EQUAL(ScalarParam1, InvalidParam);
+				float ScalarParam0 = 0.0f;
+				bool bHasScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs, ScalarParam0);
+				HOUDINI_TEST_EQUAL(bHasScalarParam0, false);
+				float ScalarParam1 = 0.0f;
+				bool bHasScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs, ScalarParam1);
+				HOUDINI_TEST_EQUAL(bHasScalarParam1, false);
 
 				TArray<FString> Collisions = GetCollisionGroups(NodeId);
 				HOUDINI_TEST_EQUAL(Collisions.Num(), 0);
@@ -1016,10 +1024,12 @@ bool FHoudiniEditorTestInput_Meshes::RunTest(const FString& Parameters)
 				FString Material1 = GetMaterialForLOD(NodeId, 1, PrimitiveLODs);
 				HOUDINI_TEST_EQUAL(Material1, CubeMaterialName);
 
-				float ScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs);
-				HOUDINI_TEST_EQUAL(ScalarParam0, InvalidParam);
-				float ScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs);
-				HOUDINI_TEST_EQUAL(ScalarParam1, InvalidParam);
+				float ScalarParam0 = 0.0f;
+				bool bHasScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs, ScalarParam0);
+				HOUDINI_TEST_EQUAL(bHasScalarParam0, false);
+				float ScalarParam1 = 0.0f;
+				bool bHasScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs, ScalarParam1);
+				HOUDINI_TEST_EQUAL(bHasScalarParam1, false);
 
 				TArray<FString> Collisions = GetCollisionGroups(NodeId);
 				HOUDINI_TEST_EQUAL(Collisions.Num(), 2);
@@ -1044,9 +1054,13 @@ bool FHoudiniEditorTestInput_Meshes::RunTest(const FString& Parameters)
 				FString Material1 = GetMaterialForLOD(NodeId, 1, PrimitiveLODs);
 				HOUDINI_TEST_EQUAL(Material1, CubeMaterialName);
 
-				float ScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs);
+				float ScalarParam0 = 0.0f;
+				bool bHasScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs, ScalarParam0);
+				HOUDINI_TEST_EQUAL(bHasScalarParam0, true);
 				HOUDINI_TEST_EQUAL(ScalarParam0, 0.5f);
-				float ScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs);
+				float ScalarParam1 = 0.0f;
+				bool bHasScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs, ScalarParam1);
+				HOUDINI_TEST_EQUAL(bHasScalarParam1, true);
 				HOUDINI_TEST_EQUAL(ScalarParam1, 1.0f);
 
 				TArray<FString> Collisions = GetCollisionGroups(NodeId);
@@ -1093,10 +1107,12 @@ bool FHoudiniEditorTestInput_MeshMain::RunTest(const FString& Parameters)
 			FString Material0 = GetMaterialForLOD(NodeId, 0, PrimitiveLODs);
 			HOUDINI_TEST_EQUAL(Material0, SphereMaterialName);
 
-			float ScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs);
-			HOUDINI_TEST_EQUAL(ScalarParam0, InvalidParam);
-			float ScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs);
-			HOUDINI_TEST_EQUAL(ScalarParam1, InvalidParam);
+			float ScalarParam0 = 0.0f;
+			bool bHasScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs, ScalarParam0);
+			HOUDINI_TEST_EQUAL(bHasScalarParam0, false);
+			float ScalarParam1 = 0.0f;
+			bool bHasScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs, ScalarParam1);
+			HOUDINI_TEST_EQUAL(bHasScalarParam1, false);
 
 			TArray<FString> Collisions = GetCollisionGroups(NodeId);
 			HOUDINI_TEST_EQUAL(Collisions.Num(), 0);
@@ -1145,10 +1161,12 @@ bool FHoudiniEditorTestInput_MeshLODs::RunTest(const FString& Parameters)
 			FString Material1 = GetMaterialForLOD(NodeId, 1, PrimitiveLODs);
 			HOUDINI_TEST_EQUAL(Material1, CubeMaterialName);
 
-			float ScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs);
-			HOUDINI_TEST_EQUAL(ScalarParam0, InvalidParam);
-			float ScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs);
-			HOUDINI_TEST_EQUAL(ScalarParam1, InvalidParam);
+			float ScalarParam0 = 0.0f;
+			bool bHasScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs, ScalarParam0);
+			HOUDINI_TEST_EQUAL(bHasScalarParam0, false);
+			float ScalarParam1 = 0.0f;
+			bool bHasScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs, ScalarParam1);
+			HOUDINI_TEST_EQUAL(bHasScalarParam1, false);
 
 			TArray<FString> Collisions = GetCollisionGroups(NodeId);
 			HOUDINI_TEST_EQUAL(Collisions.Num(), 0);
@@ -1197,10 +1215,12 @@ bool FHoudiniEditorTestInput_MeshLODsCollidersSockets::RunTest(const FString& Pa
 			FString Material1 = GetMaterialForLOD(NodeId, 1, PrimitiveLODs);
 			HOUDINI_TEST_EQUAL(Material1, CubeMaterialName);
 
-			float ScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs);
-			HOUDINI_TEST_EQUAL(ScalarParam0, InvalidParam);
-			float ScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs);
-			HOUDINI_TEST_EQUAL(ScalarParam1, InvalidParam);
+			float ScalarParam0 = 0.0f;
+			bool bHasScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs, ScalarParam0);
+			HOUDINI_TEST_EQUAL(bHasScalarParam0, false);
+			float ScalarParam1 = 0.0f;
+			bool bHasScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs, ScalarParam1);
+			HOUDINI_TEST_EQUAL(bHasScalarParam1, false);
 
 			TArray<FString> Collisions = GetCollisionGroups(NodeId);
 			HOUDINI_TEST_EQUAL(Collisions.Num(), 2);
@@ -1249,9 +1269,13 @@ bool FHoudiniEditorTestInput_MeshLODsMaterialParams::RunTest(const FString& Para
 			FString Material1 = GetMaterialForLOD(NodeId, 1, PrimitiveLODs);
 			HOUDINI_TEST_EQUAL(Material1, CubeMaterialName);
 
-			float ScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs);
+			float ScalarParam0 = 0.0f;
+			bool bHasScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs, ScalarParam0);
+			HOUDINI_TEST_EQUAL(bHasScalarParam0, true);
 			HOUDINI_TEST_EQUAL(ScalarParam0, 0.5f);
-			float ScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs);
+			float ScalarParam1 = 0.0f;
+			bool bHasScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs, ScalarParam1);
+			HOUDINI_TEST_EQUAL(bHasScalarParam1, true);
 			HOUDINI_TEST_EQUAL(ScalarParam1, 1.0f);
 
 			TArray<FString> Collisions = GetCollisionGroups(NodeId);
@@ -1335,10 +1359,12 @@ bool FHoudiniEditorTestInput_MeshesActors::RunTest(const FString& Parameters)
 				FString Material0 = GetMaterialForLOD(NodeId, 0, PrimitiveLODs);
 				HOUDINI_TEST_EQUAL(Material0, SphereMaterialName);
 
-				float ScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs);
-				HOUDINI_TEST_EQUAL(ScalarParam0, InvalidParam);
-				float ScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs);
-				HOUDINI_TEST_EQUAL(ScalarParam1, InvalidParam);
+				float ScalarParam0 = 0.0f;
+				bool bHasScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs, ScalarParam0);
+				HOUDINI_TEST_EQUAL(bHasScalarParam0, false);
+				float ScalarParam1 = 0.0f;
+				bool bHasScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs, ScalarParam1);
+				HOUDINI_TEST_EQUAL(bHasScalarParam1, false);
 
 				TArray<FString> Collisions = GetCollisionGroups(NodeId);
 				HOUDINI_TEST_EQUAL(Collisions.Num(), 0);
@@ -1363,10 +1389,12 @@ bool FHoudiniEditorTestInput_MeshesActors::RunTest(const FString& Parameters)
 				FString Material1 = GetMaterialForLOD(NodeId, 1, PrimitiveLODs);
 				HOUDINI_TEST_EQUAL(Material1, CubeMaterialName);
 
-				float ScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs);
-				HOUDINI_TEST_EQUAL(ScalarParam0, InvalidParam);
-				float ScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs);
-				HOUDINI_TEST_EQUAL(ScalarParam1, InvalidParam);
+				float ScalarParam0 = 0.0f;
+				bool bHasScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs, ScalarParam0);
+				HOUDINI_TEST_EQUAL(bHasScalarParam0, false);
+				float ScalarParam1 = 0.0f;
+				bool bHasScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs, ScalarParam1);
+				HOUDINI_TEST_EQUAL(bHasScalarParam1, false);
 
 				TArray<FString> Collisions = GetCollisionGroups(NodeId);
 				HOUDINI_TEST_EQUAL(Collisions.Num(), 0);
@@ -1391,10 +1419,12 @@ bool FHoudiniEditorTestInput_MeshesActors::RunTest(const FString& Parameters)
 				FString Material1 = GetMaterialForLOD(NodeId, 1, PrimitiveLODs);
 				HOUDINI_TEST_EQUAL(Material1, CubeMaterialName);
 
-				float ScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs);
-				HOUDINI_TEST_EQUAL(ScalarParam0, InvalidParam);
-				float ScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs);
-				HOUDINI_TEST_EQUAL(ScalarParam1, InvalidParam);
+				float ScalarParam0 = 0.0f;
+				bool bHasScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs, ScalarParam0);
+				HOUDINI_TEST_EQUAL(bHasScalarParam0, false);
+				float ScalarParam1 = 0.0f;
+				bool bHasScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs, ScalarParam1);
+				HOUDINI_TEST_EQUAL(bHasScalarParam1, false);
 
 				TArray<FString> Collisions = GetCollisionGroups(NodeId);
 				HOUDINI_TEST_EQUAL(Collisions.Num(), 2);
@@ -1419,9 +1449,13 @@ bool FHoudiniEditorTestInput_MeshesActors::RunTest(const FString& Parameters)
 				FString Material1 = GetMaterialForLOD(NodeId, 1, PrimitiveLODs);
 				HOUDINI_TEST_EQUAL(Material1, CubeMaterialName);
 
-				float ScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs);
+				float ScalarParam0 = 0.0f;
+				bool bHasScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs, ScalarParam0);
+				HOUDINI_TEST_EQUAL(bHasScalarParam0, true);
 				HOUDINI_TEST_EQUAL(ScalarParam0, 0.5f);
-				float ScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs);
+				float ScalarParam1 = 0.0f;
+				bool bHasScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs, ScalarParam1);
+				HOUDINI_TEST_EQUAL(bHasScalarParam1, true);
 				HOUDINI_TEST_EQUAL(ScalarParam1, 1.0f);
 
 				TArray<FString> Collisions = GetCollisionGroups(NodeId);
@@ -1469,10 +1503,12 @@ bool FHoudiniEditorTestInput_MeshMainActors::RunTest(const FString& Parameters)
 			FString Material0 = GetMaterialForLOD(NodeId, 0, PrimitiveLODs);
 			HOUDINI_TEST_EQUAL(Material0, SphereMaterialName);
 
-			float ScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs);
-			HOUDINI_TEST_EQUAL(ScalarParam0, InvalidParam);
-			float ScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs);
-			HOUDINI_TEST_EQUAL(ScalarParam1, InvalidParam);
+			float ScalarParam0 = 0.0f;
+			bool bHasScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs, ScalarParam0);
+			HOUDINI_TEST_EQUAL(bHasScalarParam0, false);
+			float ScalarParam1 = 0.0f;
+			bool bHasScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs, ScalarParam1);
+			HOUDINI_TEST_EQUAL(bHasScalarParam1, false);
 
 			TArray<FString> Collisions = GetCollisionGroups(NodeId);
 			HOUDINI_TEST_EQUAL(Collisions.Num(), 0);
@@ -1521,10 +1557,12 @@ bool FHoudiniEditorTestInput_MeshLODsActors::RunTest(const FString& Parameters)
 			FString Material1 = GetMaterialForLOD(NodeId, 1, PrimitiveLODs);
 			HOUDINI_TEST_EQUAL(Material1, CubeMaterialName);
 
-			float ScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs);
-			HOUDINI_TEST_EQUAL(ScalarParam0, InvalidParam);
-			float ScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs);
-			HOUDINI_TEST_EQUAL(ScalarParam1, InvalidParam);
+			float ScalarParam0 = 0.0f;
+			bool bHasScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs, ScalarParam0);
+			HOUDINI_TEST_EQUAL(bHasScalarParam0, false);
+			float ScalarParam1 = 0.0f;
+			bool bHasScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs, ScalarParam1);
+			HOUDINI_TEST_EQUAL(bHasScalarParam1, false);
 
 			TArray<FString> Collisions = GetCollisionGroups(NodeId);
 			HOUDINI_TEST_EQUAL(Collisions.Num(), 0);
@@ -1573,10 +1611,12 @@ bool FHoudiniEditorTestInput_MeshLODsCollidersSocketsActors::RunTest(const FStri
 			FString Material1 = GetMaterialForLOD(NodeId, 1, PrimitiveLODs);
 			HOUDINI_TEST_EQUAL(Material1, CubeMaterialName);
 
-			float ScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs);
-			HOUDINI_TEST_EQUAL(ScalarParam0, InvalidParam);
-			float ScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs);
-			HOUDINI_TEST_EQUAL(ScalarParam1, InvalidParam);
+			float ScalarParam0 = 0.0f;
+			bool bHasScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs, ScalarParam0);
+			HOUDINI_TEST_EQUAL(bHasScalarParam0, false);
+			float ScalarParam1 = 0.0f;
+			bool bHasScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs, ScalarParam1);
+			HOUDINI_TEST_EQUAL(bHasScalarParam1, false);
 
 			TArray<FString> Collisions = GetCollisionGroups(NodeId);
 			HOUDINI_TEST_EQUAL(Collisions.Num(), 2);
@@ -1625,9 +1665,13 @@ bool FHoudiniEditorTestInput_MeshLODsMaterialParamsActors::RunTest(const FString
 			FString Material1 = GetMaterialForLOD(NodeId, 1, PrimitiveLODs);
 			HOUDINI_TEST_EQUAL(Material1, CubeMaterialName);
 
-			float ScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs);
+			float ScalarParam0 = 0.0f;
+			bool bHasScalarParam0 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_0_SphereScalarParam", 0, PrimitiveLODs, ScalarParam0);
+			HOUDINI_TEST_EQUAL(bHasScalarParam0, true);
 			HOUDINI_TEST_EQUAL(ScalarParam0, 0.5f);
-			float ScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs);
+			float ScalarParam1 = 0.0f;
+			bool bHasScalarParam1 = GetScalarParameterForLOD(NodeId, "unreal_material_parameter_1_CubeScalarParam", 1, PrimitiveLODs, ScalarParam1);
+			HOUDINI_TEST_EQUAL(bHasScalarParam1, true);
 			HOUDINI_TEST_EQUAL(ScalarParam1, 1.0f);
 
 			TArray<FString> Collisions = GetCollisionGroups(NodeId);
@@ -1707,8 +1751,9 @@ IMPLEMENT_SIMPLE_HOUDINI_AUTOMATION_TEST(FHoudiniEditorTestInput_NaniteMeshes, "
 				HOUDINI_TEST_EQUAL(Material0, SphereMaterialName);
 
 				// We should have no material parameters
-				float ScalarParam0 = GetScalarParameter(NodeId, "unreal_material_parameter_0_SphereScalarParam");
-				HOUDINI_TEST_EQUAL(ScalarParam0, InvalidParam);
+				float ScalarParam0 = 0.0f;
+				bool bHasScalarParam0 = GetScalarParameter(NodeId, "unreal_material_parameter_0_SphereScalarParam", ScalarParam0);
+				HOUDINI_TEST_EQUAL(bHasScalarParam0, false);
 
 				// No Collisions
 				TArray<FString> Collisions = GetCollisionGroups(NodeId);
@@ -1734,8 +1779,9 @@ IMPLEMENT_SIMPLE_HOUDINI_AUTOMATION_TEST(FHoudiniEditorTestInput_NaniteMeshes, "
 				HOUDINI_TEST_EQUAL(Material0, SphereMaterialName);
 
 				// We should have no material parameters
-				float ScalarParam0 = GetScalarParameter(NodeId, "unreal_material_parameter_0_SphereScalarParam");
-				HOUDINI_TEST_EQUAL(ScalarParam0, InvalidParam);
+				float ScalarParam0 = 0.0f;
+				bool bHasScalarParam0 = GetScalarParameter(NodeId, "unreal_material_parameter_0_SphereScalarParam", ScalarParam0);
+				HOUDINI_TEST_EQUAL(bHasScalarParam0, false);
 
 				// No Collisions
 				TArray<FString> Collisions = GetCollisionGroups(NodeId);
@@ -1760,7 +1806,9 @@ IMPLEMENT_SIMPLE_HOUDINI_AUTOMATION_TEST(FHoudiniEditorTestInput_NaniteMeshes, "
 				HOUDINI_TEST_EQUAL(Material0, SphereMaterialName);
 
 				// We should have no material parameters
-				float ScalarParam0 = GetScalarParameter(NodeId, "unreal_material_parameter_0_SphereScalarParam");
+				float ScalarParam0 = 0.0f;
+				bool bHasScalarParam0 = GetScalarParameter(NodeId, "unreal_material_parameter_0_SphereScalarParam", ScalarParam0);
+				HOUDINI_TEST_EQUAL(bHasScalarParam0, true);
 				HOUDINI_TEST_EQUAL(ScalarParam0, 0.5f);
 
 				// No Collisions
