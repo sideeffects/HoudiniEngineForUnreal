@@ -682,20 +682,15 @@ FUnrealObjectInputActorProperties::Update(const FUnrealObjectInputHAPINodeId& In
 		return false;
 	}
 
-	TArray<FName> Tags = MeshComponent->GetOwner()->Tags;
-	TArray<UActorComponent*> Components;
-
 	// Check that InNodeIdToConnectTo is valid
 	if(!InNodeIdToConnectTo.IsValid())
 		return false;
 
 	HAPI_NodeId HAPINodeIdToConnectTo = InNodeIdToConnectTo.GetHAPINodeId();
-
 	HAPI_NodeId ParentId = FHoudiniEngineUtils::HapiGetParentNodeId(HAPINodeIdToConnectTo);
 
 	// Check if we already have a valid node, if not create it
 	HAPI_NodeId VexNodeId = EnsureHAPINodeExists(ParentId);
-
 	if(VexNodeId < 0)
 		return false;
 
@@ -707,37 +702,45 @@ FUnrealObjectInputActorProperties::Update(const FUnrealObjectInputHAPINodeId& In
 	// Set the wrangle's class to prims
 	HOUDINI_CHECK_ERROR_RETURN(FHoudiniApi::SetParmIntValue(Session, VexNodeId, "class", 0, 1), false);
 
-	// Build up Vex code for actor tags
+	// Add the Actor's tags to the array
+	AActor* OwnerActor = MeshComponent->GetOwner();
+	TArray<FName> Tags = OwnerActor->Tags;
+	// The modifier belongs to this component's node
+	// Append the component's tags to the array
+	for (const FName& Tag : MeshComponent->ComponentTags)
+	{
+		if (!Tag.IsNone())
+			Tags.AddUnique(Tag);
+	}
 
+	// Build up Vex code for actor tags and component tags
 #if (ENGINE_MAJOR_VERSION >= 5 && ENGINE_MINOR_VERSION > 7)
 	TStringBuilder<256> Builder;
 #else
 	FStringBuilderBase Builder;
 #endif
-
-	for(auto Tag : Tags)
+	for (const FName& Tag : Tags)
 	{
-
-		Builder.Appendf(TEXT("setprimgroup(0, \"%s\", @primnum, 1, \"set\");\n"), *Tag.ToString());
+		FString GroupName = Tag.ToString();
+		FHoudiniEngineUtils::SanitizeHAPIVariableName(GroupName);
+		Builder.Appendf(TEXT("setprimgroup(0, \"%s\", @primnum, 1, \"set\");\n"), *GroupName);
 	}
 
 	// Various paths we want to export...
-
-	FString ActorPath = MeshComponent->GetOwner()->GetPathName();
+	FString ActorPath = OwnerActor->GetPathName();
 	Builder.Appendf(TEXT("s@%s=\"%s\";\n"), TEXT(HAPI_UNREAL_ATTRIB_ACTOR_PATH), *ActorPath);
 
-	FString LevelPath = MeshComponent->GetOwner()->GetLevel()->GetPathName();
-	Builder.Appendf(TEXT("s@%s=\"%s\";\n"), TEXT(HAPI_UNREAL_ATTRIB_LEVEL_PATH), *LevelPath);
-
+	if (OwnerActor->GetLevel())
+	{
+		FString LevelPath = OwnerActor->GetLevel()->GetPathName();
+		Builder.Appendf(TEXT("s@%s=\"%s\";\n"), TEXT(HAPI_UNREAL_ATTRIB_LEVEL_PATH), *LevelPath);
+	}
 
 	// Material parameters found on SMCs.
-
 	UStaticMeshComponent* SMC = Cast<UStaticMeshComponent>(MeshComponent);
-
 	if (SMC && IsValid(SMC->GetStaticMesh()))
 	{
 		// If we have a valid Static Mesh Component, get material overrides.
-
 		TArray<FHoudiniMeshMaterialInfo> MaterialInfos = GetMaterialOverrides(SMC);
 
 		int LODIndex = 0;
@@ -747,10 +750,10 @@ FUnrealObjectInputActorProperties::Update(const FUnrealObjectInputHAPINodeId& In
 		const int32 NumSections = LODResource.Sections.Num();
 
 		auto MakeHoudiniParamName = [&](int Index, const FString& Name)
-			{
-				FString ParamPrefix = MaterialInfos.Num() == 1 ? "" : FString::FromInt(Index) + FString("_");
-				return FString::Printf(TEXT("unreal_material_parameter_%s%s"), *ParamPrefix, *Name);
-			};
+		{
+			FString ParamPrefix = MaterialInfos.Num() == 1 ? "" : FString::FromInt(Index) + FString("_");
+			return FString::Printf(TEXT("unreal_material_parameter_%s%s"), *ParamPrefix, *Name);
+		};
 
 		for(int32 SectionIndex = 0; SectionIndex < NumSections; ++SectionIndex)
 		{

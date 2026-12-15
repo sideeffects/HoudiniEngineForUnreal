@@ -780,8 +780,23 @@ FHoudiniEngineEditorUtils::NotifyPostEditChangeProperty(FName InPropertyPath, UO
 			Evt.SetActiveMemberProperty(CastFieldChecked<FProperty>(CachedPath.GetSegment(NumSegments - 2).GetField().ToField()));
 		}
 
+#if (ENGINE_MAJOR_VERSION >= 5 && ENGINE_MINOR_VERSION >= 9)
 		// Set the array of indices to the changed property
-		TArray<TMap<FString,int32>> ArrayIndicesPerObject;
+		TArray<TMap<FPropertyChangeEventContainerKey, int32>> ArrayIndicesPerObject;
+		TMap<FPropertyChangeEventContainerKey, int32>& ArrayIndices = ArrayIndicesPerObject.AddDefaulted_GetRef();
+		for (int32 SegmentIdx = 0; SegmentIdx < NumSegments; ++SegmentIdx)
+		{
+			const FPropertyPathSegment& Segment = CachedPath.GetSegment(SegmentIdx);
+			const int32 ArrayIndex = Segment.GetArrayIndex();
+			if (ArrayIndex != INDEX_NONE)
+			{
+				FProperty* SegmentProperty = CastFieldChecked<FProperty>(Segment.GetField().ToField());
+				ArrayIndices.Add(FPropertyChangeEventContainerKey(SegmentProperty), ArrayIndex);
+			}
+		}
+#else
+		// Set the array of indices to the changed property
+		TArray<TMap<FString, int32>> ArrayIndicesPerObject;
 		ArrayIndicesPerObject.AddDefaulted(1);
 		for (int32 SegmentIdx = 0; SegmentIdx < NumSegments; ++SegmentIdx)
 		{
@@ -792,6 +807,8 @@ FHoudiniEngineEditorUtils::NotifyPostEditChangeProperty(FName InPropertyPath, UO
 				ArrayIndicesPerObject[0].Add(Segment.GetName().ToString(), ArrayIndex);
 			}
 		}
+#endif
+
 		Evt.SetArrayIndexPerObject(ArrayIndicesPerObject);
 		
 		FEditPropertyChain Chain;

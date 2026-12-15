@@ -2078,14 +2078,17 @@ bool
 UHoudiniInputMeshComponent::HasComponentChanged(const FHoudiniInputObjectSettings& InSettings) const
 {
 	UStaticMeshComponent* SMC = Cast<UStaticMeshComponent>(InputObject.LoadSynchronous());
-	UStaticMesh* SMCSM = nullptr;
-	if (IsValid(SMC))
-		SMCSM = SMC->GetStaticMesh();
-	
-	UStaticMesh* MySM = StaticMesh.Get();
+	const bool bValidComponent = IsValid(SMC);
 
 	// Return true if SMC's static mesh has been modified
-	return (MySM != SMCSM);
+	if (StaticMesh.Get() != (bValidComponent ? SMC->GetStaticMesh() : nullptr))
+		return true;
+
+	// Return true if Component tags have changed
+	if (bValidComponent && CachedComponentTags != SMC->ComponentTags)
+		return true;
+
+	return false;
 }
 
 bool
@@ -2179,6 +2182,7 @@ UHoudiniInputMeshComponent::Update(UObject * InObject, const FHoudiniInputObject
 	if (SMC && IsValid(SMC))
 	{
 		StaticMesh = TSoftObjectPtr<UStaticMesh>(SMC->GetStaticMesh());
+		CachedComponentTags = SMC->ComponentTags;
 	}
 }
 
