@@ -1166,6 +1166,7 @@ FHoudiniLandscapeTranslator::CalcHeightFieldsArrayGlobalZMinZMax(
 		// Retrieve the VolumeInfo
 		HAPI_VolumeInfo CurrentVolumeInfo;
 		FHoudiniApi::VolumeInfo_Init(&CurrentVolumeInfo);
+		FHoudiniApi::Transform_Init(&CurrentVolumeInfo.transform);
 		if (HAPI_RESULT_SUCCESS != FHoudiniApi::GetVolumeInfo(
 			FHoudiniEngine::Get().GetSession(),
 			NodeId, CurrentHeightfield.PartId,

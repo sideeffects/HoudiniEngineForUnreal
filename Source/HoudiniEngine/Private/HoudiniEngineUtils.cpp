@@ -8803,6 +8803,7 @@ void FHoudiniEngineUtils::DumpPart(HAPI_NodeId NodeId, HAPI_PartId PartId, FStri
 	case HAPI_PARTTYPE_VOLUME:
 		HAPI_VolumeInfo VolumeInfo;
 		FHoudiniApi::VolumeInfo_Init(&VolumeInfo);
+		FHoudiniApi::Transform_Init(&VolumeInfo.transform);
 		Result = FHoudiniApi::GetVolumeInfo(FHoudiniEngine::Get().GetSession(), NodeId, PartId, &VolumeInfo);
 		if(Result != HAPI_RESULT_SUCCESS)
 		{

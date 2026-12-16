@@ -2417,6 +2417,7 @@ FHoudiniOutputTranslator::BuildAllOutputs(
 					// Get this volume's info
 					HAPI_VolumeInfo CurrentHapiVolumeInfo;
 					FHoudiniApi::VolumeInfo_Init(&CurrentHapiVolumeInfo);
+					FHoudiniApi::Transform_Init(&CurrentHapiVolumeInfo.transform);
 
 					bool bVolumeValid = true;
 

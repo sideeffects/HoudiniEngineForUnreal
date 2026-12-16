@@ -305,6 +305,7 @@ FUnrealLandscapeTranslator::CreateHeightfieldFromLandscape(
 	TArray<float> HeightfieldFloatValues;
 	HAPI_VolumeInfo HeightfieldVolumeInfo;
 	FHoudiniApi::VolumeInfo_Init(&HeightfieldVolumeInfo);
+	FHoudiniApi::Transform_Init(&HeightfieldVolumeInfo.transform);
 
 	// NOTE: The landscape actor's transform cannot be directly used to position the heightfield in Houdini since only a
 	// part of the full landscape may be loaded. We need to calculate the center of all the loaded tiles / landscape
@@ -397,6 +398,7 @@ FUnrealLandscapeTranslator::CreateHeightfieldFromLandscape(
 	{
 		HAPI_VolumeInfo LayerVolumeInfo;
 		FHoudiniApi::VolumeInfo_Init(&HeightfieldVolumeInfo);
+		FHoudiniApi::Transform_Init(&HeightfieldVolumeInfo.transform);
 #if ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 6
 		for (const FLandscapeLayer& Layer : Landscape->GetLayersConst())
 #elif ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 5
@@ -663,6 +665,8 @@ FUnrealLandscapeTranslator::CreateHeightfieldFromLandscapeComponent(
 	TArray<float> HeightfieldFloatValues;
 	HAPI_VolumeInfo HeightfieldVolumeInfo;
 	FHoudiniApi::VolumeInfo_Init(&HeightfieldVolumeInfo);
+	FHoudiniApi::Transform_Init(&HeightfieldVolumeInfo.transform);
+
 	FTransform LandscapeComponentTransform = LandscapeComponent->GetComponentTransform();
 
 	FVector CenterOffset = FVector::ZeroVector;
@@ -2410,6 +2414,8 @@ FUnrealLandscapeTranslator::CreateVolumeLayer(ALandscapeProxy* LandscapeProxy,
 
 	HAPI_VolumeInfo CurrentLayerVolumeInfo;
 	FHoudiniApi::VolumeInfo_Init(&CurrentLayerVolumeInfo);
+	FHoudiniApi::Transform_Init(&CurrentLayerVolumeInfo.transform);
+
 	CurrentLayerVolumeInfo.transform = NodeTransform;
 	CurrentLayerVolumeInfo.xLength = XSize;
 	CurrentLayerVolumeInfo.yLength = YSize;

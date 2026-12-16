@@ -824,14 +824,22 @@ FTransform FHoudiniLandscapeUtils::GetHeightFieldTransformInUnrealSpace(const FH
 	FTransform Result;
 	Result.SetIdentity();
 
-	Result.SetLocation(VolumeInfo.Transform.GetLocation());
+	FTransform HTransform = VolumeInfo.Transform;
+	if(!HTransform.IsValid())
+	{
+		HOUDINI_LOG_WARNING(TEXT("GetHeightFieldTransformInUnrealSpace() - Invalid Volume info transform"));
+		HTransform.SetIdentity();
+	}
+	
+
+	Result.SetLocation(HTransform.GetLocation());
 
 	// Unreal has a X/Y resolution of 1m per point while Houdini is dependent on the height field's grid spacing
 	// Swap Y/Z axis from H to UE. We must also take into account that the landscape may have been resized.
 
 	FVector LandscapeScale;
-	LandscapeScale.X = VolumeInfo.Transform.GetScale3D().X * 2.0f * (VolumeInfo.YLength - 1) / (UnrealDimensions.X - 1);
-	LandscapeScale.Y = VolumeInfo.Transform.GetScale3D().Z * 2.0f * (VolumeInfo.XLength - 1) / (UnrealDimensions.Y - 1);
+	LandscapeScale.X = HTransform.GetScale3D().X * 2.0f * (VolumeInfo.YLength - 1) / (UnrealDimensions.X - 1);
+	LandscapeScale.Y = HTransform.GetScale3D().Z * 2.0f * (VolumeInfo.XLength - 1) / (UnrealDimensions.Y - 1);
 
 	// NOTE: Ignore vertical scaling intentionally; the height field grid scale is also applied to the volume's scale.y
 	// received from HAPI, however the actual height values do not change. So we can ignore it.
@@ -841,7 +849,7 @@ FTransform FHoudiniLandscapeUtils::GetHeightFieldTransformInUnrealSpace(const FH
 	Result.SetScale3D(LandscapeScale);
 
 	// Rotate the vector using the H rotation	
-	FRotator Rotator = VolumeInfo.Transform.GetRotation().Rotator();
+	FRotator Rotator = HTransform.GetRotation().Rotator();
 	// We need to compensate for the "default" HF Transform
 	Rotator.Yaw -= 90.0f;
 	Rotator.Roll += 90.0f;
